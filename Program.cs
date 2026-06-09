@@ -1,67 +1,112 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
+using System.Text.Json;
 
-// Create an empty list to store Employee objects
-List<Employee> employees = new();
-
-// Read all lines from the CSV file
-string[] lines = File.ReadAllLines("employees.csv");
-
-// Skip the first line (the header)
-foreach (string line in lines.Skip(1))
+class Program
 {
-    // Split the CSV line into parts
-    string[] parts = line.Split(',');
-
-    // Create a new Employee object
-    Employee employee = new Employee
+    static void Main()
     {
-        Id = int.Parse(parts[0]),
-        Name = parts[1],
-        Department = parts[2],
-        Salary = int.Parse(parts[3])
-    };
+        Console.WriteLine("Choose input format:");
+        Console.WriteLine("1 - CSV");
+        Console.WriteLine("2 - JSON");
 
-    // Add the Employee to the list
-    employees.Add(employee);
-}
+        string choice = Console.ReadLine();
 
-// Print all employees
-Console.WriteLine("All Employees:");
-foreach (Employee employee in employees)
-{
-    Console.WriteLine(
-        $"{employee.Id} " +
-        $"{employee.Name} " +
-        $"{employee.Department} " +
-        $"{employee.Salary}"
-    );
-}
+        List<Employee> employees;
 
-// Print only Engineering employees
-Console.WriteLine();
-Console.WriteLine("Engineering Employees:");
+        if (choice == "1")
+        {
+            employees = LoadFromCsv("employees.csv");
+        }
+        else if (choice == "2")
+        {
+            employees = LoadFromJson("employees.json");
+        }
+        else
+        {
+            Console.WriteLine("Invalid choice");
+            return;
+        }
 
-foreach (Employee employee in employees)
-{
-    if (employee.Department == "Engineering")
+        // Same processing for both formats
+        PrintAll(employees);
+        PrintEngineering(employees);
+        PrintSorted(employees);
+        PrintAverage(employees);
+    }
+
+    // -------------------------
+    // CSV PARSER
+    // -------------------------
+    static List<Employee> LoadFromCsv(string path)
     {
-        Console.WriteLine(employee.Name);
+        List<Employee> employees = new();
+
+        string[] lines = File.ReadAllLines(path);
+
+        foreach (string line in lines.Skip(1))
+        {
+            string[] parts = line.Split(',');
+
+            employees.Add(new Employee
+            {
+                Id = int.Parse(parts[0]),
+                Name = parts[1],
+                Department = parts[2],
+                Salary = int.Parse(parts[3])
+            });
+        }
+
+        return employees;
+    }
+
+    // -------------------------
+    // JSON PARSER
+    // -------------------------
+    static List<Employee> LoadFromJson(string path)
+    {
+        string json = File.ReadAllText(path);
+
+        return JsonSerializer.Deserialize<List<Employee>>(json)!;
+    }
+
+    // -------------------------
+    // BUSINESS LOGIC
+    // -------------------------
+    static void PrintAll(List<Employee> employees)
+    {
+        Console.WriteLine("\nAll Employees:");
+
+        foreach (var e in employees)
+        {
+            Console.WriteLine($"{e.Id} {e.Name} {e.Department} {e.Salary}");
+        }
+    }
+
+    static void PrintEngineering(List<Employee> employees)
+    {
+        Console.WriteLine("\nEngineering Employees:");
+
+        foreach (var e in employees.Where(e => e.Department == "Engineering"))
+        {
+            Console.WriteLine(e.Name);
+        }
+    }
+
+    static void PrintSorted(List<Employee> employees)
+    {
+        Console.WriteLine("\nSorted by Salary:");
+
+        foreach (var e in employees.OrderBy(e => e.Salary))
+        {
+            Console.WriteLine($"{e.Name}: {e.Salary}");
+        }
+    }
+
+    static void PrintAverage(List<Employee> employees)
+    {
+        Console.WriteLine($"\nAverage Salary: {employees.Average(e => e.Salary)}");
     }
 }
-
-// Sort employees by salary
-Console.WriteLine();
-Console.WriteLine("Employees Sorted by Salary:");
-
-foreach (Employee employee in employees.OrderBy(e => e.Salary))
-{
-    Console.WriteLine($"{employee.Name}: {employee.Salary}");
-}
-
-// Calculate average salary
-double averageSalary = employees.Average(e => e.Salary);
-
-Console.WriteLine();
-Console.WriteLine($"Average Salary: {averageSalary}");
